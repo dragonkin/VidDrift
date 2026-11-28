@@ -39,6 +39,11 @@ python3 vid_drift.py --proxy 'https://TOKEN.host:PORT' 'https://youtu.be/ID'
 python3 vid_drift.py --frames 1 '<URL>' 
 ```
 
+## 代理详细说明 / Residential proxy (details)
+要拿/配/验住宅代理（以 URnetwork 为例 + 安全红线 + 常见坑），读 **`docs/proxy-usage.md`**。
+For how to obtain / configure / verify a residential proxy (URnetwork example),
+security rules and gotchas, read **`docs/proxy-usage.md`**.
+
 ## Agent 注意事项 / Notes for agents
 - 平台由 URL 自动识别：`x.com/twitter.com/t.co` → syndication；`youtu.be/youtube` → 直连+代理兜底。
 - 代理从 `VIDDRIFT_PROXY` 或 `--proxy` 读取；**项目内绝不应出现明文密钥**——从别处拷贝代理时，写进环境变量，不要写进代码/提交。

@@ -67,6 +67,12 @@ export VIDDRIFT_PROXY='https://TOKEN.host:7173'
 ./vid_drift.py --proxy 'https://TOKEN.host:7173' 'https://youtu.be/ID'
 ```
 
+> 📖 **代理的详细说明（怎么拿住宅代理、怎么配、用前怎么验证、安全红线、常见坑）见：
+> [docs/proxy-usage.md](docs/proxy-usage.md)** — 涵盖以 URnetwork 为例的完整流程。
+>
+> Full residential-proxy guide (obtain → configure → verify → security → gotchas)
+> lives in **`docs/proxy-usage.md`**.
+
 ### 选项 / Options
 
 | Flag | Meaning / 含义 |
