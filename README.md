@@ -1,30 +1,31 @@
-# VidDrift
+# VidDrift ｜ 漂过封锁把视频抽回家
 
-> Drift past IP blocks and pull videos home from **X (Twitter)** and **YouTube**.
+> **English below — 下方是完整英文版。** · Pull videos home from **X (Twitter)** and
+> **YouTube**, drifting past IP blocks.
 
-VidDrift is a tiny CLI that wraps `yt-dlp` with the hard-won recipes for
-downloading short-form video from flagged data-centre IPs:
+VidDrift 是一个极简 CLI，把 `yt-dlp` 用「跑通过的诀窍」包起来，专治数据中心 / 云主机
+IP 被 YouTube、X 之类的机器人校验拦下的情况。
 
-- **X / Twitter** → pulled through the public **syndication** route
-  (`twitter:api=syndication`): lighter, no login, no cookies.
-- **YouTube** → tried **directly** first; if YouTube refuses with
-  *“Sign in to confirm you’re not a bot.”*, VidDrift retries the same URL
-  through a **residential HTTPS proxy** (read live from the environment,
-  never hard-coded).
-- Every download is **verified with `ffprobe`** and can optionally extract
-  **1 frame per second** for a quick sanity look.
+VidDrift is a tiny CLI that wraps `yt-dlp` with the proven recipes for pulling
+short-form video from flagged data-centre IPs.
 
-```
-VidDrift · 漂过封锁，把 X / YouTube 的视频抽回家
-```
+- **X / Twitter** → 走公开 **syndication** 路线（`twitter:api=syndication`）：更轻、
+  免登录、免 cookie。
+  → pulled through the public **syndication** route: lighter, no login, no cookies.
+- **YouTube** → 先**直连**；若被拒（*“Sign in to confirm you're not a bot.”*），自动改用
+  **住宅 HTTPS 代理**重试（代理运行时从环境读取，绝不写进代码）。
+  → tried **directly** first; if YouTube refuses, retries through a **residential
+  HTTPS proxy** (read from the environment at runtime, never hard-coded).
+- 每次下载后用 **`ffprobe` 校验**，可选**每秒抽一帧**做快速核对。
+  → every download is **`ffprobe`-verified**, optionally with **1 frame/second** extraction.
 
 ---
 
-## Requirements
+## 依赖 / Requirements
 
 - Python 3.9+
 - [`yt-dlp`](https://github.com/yt-dlp/yt-dlp)
-- [`ffmpeg` / `ffprobe`](https://ffmpeg.org/) (also used by yt-dlp to merge)
+- [`ffmpeg` / `ffprobe`](https://ffmpeg.org/)（合并音视频也靠它）
 
 ```bash
 # Debian/Ubuntu + yt-dlp
@@ -32,51 +33,72 @@ sudo apt-get install -y ffmpeg
 python3 -m pip install -U yt-dlp
 ```
 
-## Usage
+## 快速开始 / Quickstart
 
 ```bash
-./vid_drift.py "<video-url>"
+# 一键（会自动装 yt-dlp）
+./download.sh '<视频URL>'
+
+# 或直接
+./vid_drift.py '<视频URL>'
 ```
 
-The video lands in `./downloads/`.
+产物在 `./downloads/`。 Output lands in `./downloads/`.
 
-### Options
+## 用法 / Usage
 
-| Flag | Meaning |
+```bash
+./vid_drift.py '<URL>'                                  # 下载
+./vid_drift.py --frames 1 '<URL>'                       # + 每秒一帧到 downloads/frames/
+./vid_drift.py -o /mnt/out '<URL>'                      # 指定输出目录
+./vid_drift.py --help                                   # 全部选项
+```
+
+### 住宅代理兜底（YouTube 被机器人校验时）/ Residential-proxy fallback
+
+代理从环境变量 `VIDDRIFT_PROXY` 或 `--proxy` 读取——**仓库/代码里永远没有密钥**：
+
+```bash
+# 方式一：环境变量
+export VIDDRIFT_PROXY='https://TOKEN.host:7173'
+./vid_drift.py 'https://youtu.be/ID'
+
+# 方式二：参数
+./vid_drift.py --proxy 'https://TOKEN.host:7173' 'https://youtu.be/ID'
+```
+
+### 选项 / Options
+
+| Flag | Meaning / 含义 |
 | --- | --- |
-| `-o, --out DIR` | output directory (default `downloads`) |
-| `-p, --proxy URL` | residential HTTPS proxy for the YouTube fallback |
-| `-f, --format SEL` | yt-dlp format selector (default: 1080p mp4 video + m4a audio) |
-| `--no-verify` | skip the `ffprobe` check |
-| `--frames 1` | extract one frame per second into `downloads/frames/` |
+| `-o, --out DIR` | 输出目录（默认 `downloads`） |
+| `-p, --proxy URL` | 住宅 HTTPS 代理（YouTube 兜底用） |
+| `-f, --format SEL` | yt-dlp 格式选择器（默认 1080p mp4v+m4a） |
+| `--no-verify` | 跳过 ffprobe 校验 |
+| `--frames N` | 每秒抽 N 帧到 `downloads/frames/` |
 
-### Use a residential proxy that isn’t in the code
+## 给 AI Agent 用 / For AI agents
 
-The proxy is read at runtime from `VIDDRIFT_PROXY` — you can also pass
-`--proxy`. Credentials never ship in the repo:
-
-```bash
-export VIDDRIFT_PROXY='https://TOKEN.hostname.example:7173'
-
-./vid_drift.py 'https://youtu.be/ID'          # direct first, proxy fallback
-./vid_drift.py 'https://x.com/user/status/ID' # syndication, usually direct
-```
-
-## Examples
+一个 agent（Claude Code、dsh-go、其它任何 Agent）克隆本仓库后：
 
 ```bash
-# X / Twitter
-./vid_drift.py 'https://x.com/someone/status/1234567890123456789'
-
-# YouTube through a residential proxy when the IP is flagged
-VIDDRIFT_PROXY='https://TOKEN.exit.example:7173' \
-  ./vid_drift.py 'https://youtu.be/rDyWiJeiS9Q'
-
-# Also pull a contact sheet (1 frame/sec) for a quick look
-./vid_drift.py --frames 1 'https://x.com/someone/status/ID'
+git clone https://github.com/dragonkin/VidDrift
+# 读 SKILL.md 或 AGENTS.md 即可知道怎么用，无需多余配置
+./download.sh '<URL>'
 ```
 
-## How it works
+仓库内包含了 agent 能自动发现的清单：
+
+- **`SKILL.md`** — 带 `name`/`description` 前言的技能文件，各类 Agent 可直接加载
+ （也含中文描述）。
+- **`AGENTS.md`** — 给任何协作智能体的仓库级使用规则（含安全红线：不提交密钥、
+  诚实交付、先直连再代理）。
+- **`download.sh`** — 一键脚本：缺 `yt-dlp` 自动装，然后调主程序。
+
+The repo ships agent-discoverable manifests (`SKILL.md`, `AGENTS.md`) and a
+one-shot `download.sh`, so any AI can clone and use it with zero config.
+
+## 工作机制 / How it works
 
 ```
 X / Twitter ──► yt-dlp --extractor-args twitter:api=syndication
@@ -84,20 +106,21 @@ YouTube    ──► yt-dlp direct ──► (blocked?) ──► --proxy $VIDDR
                                                      └─► ffprobe verify
 ```
 
-`vid_drift.py` shells out to `yt-dlp`, then to `ffmpeg`/`ffprobe`. It adds no
-network magic of its own — it just picks the route that is known to work and
-verifies the result. Good places that this recipe came from real use:
+`vid_drift.py` 只调用 `yt-dlp` 和 `ffmpeg/ffprobe`，本身不搞网络魔法——它选“已知可行”
+的路线并校验结果。这套配方来自真实使用：被标记的数据中心 IP 直连 YouTube 会触发
+机器人校验，换住宅出口后就能过；X 的 syndication 公开接口更轻、公开视频免登录。
 
-- On a flagged data-centre IP, YouTube returns bot-check until egresses from a
-  residential IP: the proxy fallback is exactly what fixed that.
-- X’s syndication API is lighter and cookie-free for public videos.
+## 目录 / Files
 
-## Roadmap (nice-to-haves)
+| Path | Description / 说明 |
+| --- | --- |
+| `vid_drift.py` | 主程序（CLI） |
+| `download.sh` | 一键下载脚本（自动装 yt-dlp） |
+| `SKILL.md` | Agent 技能清单（可加载） |
+| `AGENTS.md` | Agent 仓库使用规则 |
+| `requirements.txt` | Python 依赖 |
+| `LICENSE` | MIT |
 
-- Batch / playlist mode.
-- Optional AI frame description hook (pluggable, no baked-in API keys).
-- WireGuard/SOCKS5 egress variants for UDP-heavy work.
+## 许可 / License
 
-## LICENSE
-
-[MIT](LICENSE)
+[MIT](LICENSE) — 你自己用、改、发都行。Use it freely, fork it, share it.
