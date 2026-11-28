@@ -1,0 +1,23 @@
+# Never commit actual media or secrets
+*.mp4
+*.webm
+*.mkv
+*.mov
+*.part
+downloads/
+frames/
+
+# Local tool state / credentials
+*.txt          # prod-roxy lists, cookies, tokens (keep them out)
+*.key
+.env
+*.jwt
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
