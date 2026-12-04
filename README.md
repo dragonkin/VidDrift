@@ -104,6 +104,19 @@ git clone https://github.com/dragonkin/VidDrift
 The repo ships agent-discoverable manifests (`SKILL.md`, `AGENTS.md`) and a
 one-shot `download.sh`, so any AI can clone and use it with zero config.
 
+## 自助搜索 / Self-search (YouTube)
+不用贴链接，直接按关键词搜 YouTube（需住宅代理，因本机 IP 被标记）：
+
+```bash
+# 列出可下载的结果（编号/标题/时长/链接）
+./vid_drift.py search "猫猫" -n 5 -p "$VIDDRIFT_PROXY"
+
+# 直接下载第 3 条
+./vid_drift.py search "猫猫" -n 5 -p "$VIDDRIFT_PROXY" --dl 3
+```
+- `-n N`：结果数（默认 10）；`-p/VIDDRIFT_PROXY`：住宅代理（搜索同样被 IP 封锁，必带）。
+- **X/Twitter 自搜不支持**：X 无公开搜索 API，且此环境下搜索引擎（DDG 被墙、Bing 忽略 `site:` 运算符）拿不到 X 链接；X 仍按“贴链接 → 下载”使用。
+
 ## 工作机制 / How it works
 
 ```

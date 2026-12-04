@@ -51,6 +51,15 @@ security rules and gotchas, read **`docs/proxy-usage.md`**.
 - 产物默认在 `downloads/`，可用 `-o` 覆盖；`ver` 输出（ffprobe）确认可播放后再交付。
 - 别把用户的 Cookie/JWT/代理 URL 打印到日志或聊天里（项目已用 `.gitignore` 排除 `*.txt`、`secrets/`）。
 
+# 自助搜索 / Self-search (YouTube)
+不用链接，按关键词搜 YouTube 并下：
+```bash
+python3 /root/workspace/VidDrift/vid_drift.py search "关键词" -n 5 -p "$VIDDRIFT_PROXY"           # 列出可下的
+python3 /root/workspace/VidDrift/vid_drift.py search "关键词" -n 5 -p "$VIDDRIFT_PROXY" --dl 3   # 直下第3条
+```
+- 注意：**搜索也要住宅代理**（本机 IP 被 YouTube 标记）；X 无公开搜索 API，自搜不支持，走贴链接。
+- 住宅代理怎么来：用同库 `07·换IP·住宅代理工具`（`ip_switch.py`）。
+
 ## 接口 / Interface
 ```
 python3 vid_drift.py [-o DIR] [-p PROXY] [-f FORMAT] [--no-verify] [--frames N] URL
