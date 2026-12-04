@@ -143,7 +143,68 @@ def extract_frames(path: str, out: str, fps: str) -> None:
     log(f"extracted {n} frame(s)")
 
 
+def cmd_search(argv: list[str]) -> int:
+    """Self-service search: pick by keyword, list results, optionally download one.
+
+    usage: vid_drift.py search "<query>" [-n COUNT] [-p PROXY] [--dl INDEX]
+    Searches YouTube (via yt-dlp ytsearch:). X/Twitter has no public search
+    API, so X self-search is not supported.
+    """
+    query = ""
+    count = 10
+    proxy = os.environ.get("VIDDRIFT_PROXY", "")
+    dl: int | None = None
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("-n", "--count"):
+            count = int(argv[i + 1]); i += 2; continue
+        if a in ("-p", "--proxy"):
+            proxy = argv[i + 1]; i += 2; continue
+        if a == "--dl":
+            dl = int(argv[i + 1]); i += 2; continue
+        query = (query + " " + argv[i]).strip(); i += 1
+    if not query:
+        log('usage: vid_drift.py search "<query>" [-n N] [-p proxy] [--dl INDEX]')
+        return 2
+
+    cmd = base_ytdlp(proxy or None, resilient=False) + [
+        "--flat-playlist", "--no-warnings", "--print",
+        "%(playlist_index)s\t%(title)s\t%(id)s\t%(duration_string)s",
+        "ytsearch%d:%s" % (count, query),
+    ]
+    log("running: " + " ".join(cmd))
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        log("search failed — YouTube may be bot-blocking this IP; add a "
+            "residential proxy with -p/VIDDRIFT_PROXY:")
+        print((r.stderr or r.stdout).strip()[:700], file=sys.stderr)
+        return r.returncode
+
+    rows = [ln.split("\t") for ln in r.stdout.splitlines()]
+    rows = [x for x in rows if len(x) >= 3 and x[0].isdigit()]
+    if not rows:
+        log("no results")
+        return 1
+    print("YouTube 搜索结果:")
+    for n, title, vid, *rest in rows:
+        print(f"{n}. {title}  | {(rest[0] if rest else '?')} | https://youtu.be/{vid}")
+
+    if dl is not None:
+        pick = next((x for x in rows if x[0] == str(dl)), None)
+        if not pick:
+            log(f"invalid --dl index {dl}")
+            return 2
+        log(f"downloading #{pick[0]}: {pick[1]}")
+        return download_youtube(
+            "https://youtu.be/" + pick[2], "downloads", proxy or None,
+            "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/best[ext=mp4]/best")
+    return 0
+
+
 def main() -> int:
+    if len(sys.argv) >= 2 and sys.argv[1] == "search":
+        return cmd_search(sys.argv[2:])
     ap = argparse.ArgumentParser(
         prog="vid_drift",
         description="Pull X/YouTube videos past IP blocks (proxy from "
