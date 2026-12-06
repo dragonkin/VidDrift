@@ -202,6 +202,30 @@ def cmd_search(argv: list[str]) -> int:
     return 0
 
 
+def dedup(path: str) -> str:
+    """Re-encode so the perceptual fingerprint/file hash differs while it looks
+    identical (used before reposting to platforms that detect duplicates).
+
+    Changes: brightness/saturation/contrast nudge, pixel-level noise, 29.97fps,
+    fresh H.264/AAC encode, clears title metadata, faststart.
+    """
+    ffmpeg = need("ffmpeg")
+    base, ext = os.path.splitext(path)
+    out = base + "_dedup" + ext
+    vf = ("eq=brightness=0.02:saturation=1.06:contrast=1.01,"
+          "noise=alls=2:allf=t,format=yuv420p,fps=30000/1001")
+    log(f"dedup re-encode: {path} -> {out}")
+    subprocess.run(
+        [ffmpeg, "-y", "-v", "error", "-i", path, "-vf", vf,
+         "-c:v", "libx264", "-profile:v", "high", "-crf", "21",
+         "-preset", "medium", "-pix_fmt", "yuv420p", "-metadata", "title=",
+         "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+         "-movflags", "+faststart", out],
+        check=True,
+    )
+    return out
+
+
 def main() -> int:
     if len(sys.argv) >= 2 and sys.argv[1] == "search":
         return cmd_search(sys.argv[2:])
@@ -222,6 +246,8 @@ def main() -> int:
                     help="skip the ffprobe check after download")
     ap.add_argument("--frames", default="0",
                     help="extract 1 frame per second (e.g. --frames 1)")
+    ap.add_argument("--dedup", action="store_true",
+                    help="also save a fingerprint-removed `*_dedup` copy for reposting")
     args = ap.parse_args()
 
     if not args.url:
@@ -247,6 +273,8 @@ def main() -> int:
     video = newest_video(args.out)
     if not args.no_verify:
         verify(video)
+    if args.dedup:
+        dedup(video)
     if args.frames and args.frames != "0":
         extract_frames(video, args.out, args.frames)
     return 0
